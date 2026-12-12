@@ -2,6 +2,11 @@ name: Kook.Net Docs MCP Image
 
 on:
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Check the running service without building or deploying
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       dotnet-version:
@@ -18,22 +23,30 @@ on:
         required: true
       TCR_PASSWORD:
         required: true
-      DEPLOY_SSH_HOST:
+      COMPOSE_SSH_HOST:
         required: true
-      DEPLOY_SSH_USER:
+      COMPOSE_SSH_HOST_KEY:
         required: true
-      DEPLOY_SSH_KEY:
+      COMPOSE_SSH_KEY:
         required: true
-      DEPLOY_SSH_PORT:
-        required: false
 
 env:
   DOTNET_VERSION: ${{ inputs.dotnet-version || '11.0.x' }}
   IMAGE_NAME: kook-net-docs-mcp
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-kook-net-docs-mcp
+  cancel-in-progress: false
+
 jobs:
-  build_push_deploy:
-    name: Build, Push and Deploy MCP Image
+  build_push:
+    if: ${{ !inputs.verify_only }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    name: Build and Push MCP Image
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -54,13 +67,15 @@ jobs:
 
       - name: Resolve image version
         id: ver
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [ "${{ github.event_name }}" = "release" ] && [ -n "${{ github.event.release.tag_name }}" ]; then
-            v="${{ github.event.release.tag_name }}"
-            v="${v#v}"
+          if [[ "$GITHUB_EVENT_NAME" == release && -n "$RELEASE_TAG" ]]; then
+            v="${RELEASE_TAG#v}"
           else
             v="$(git rev-parse --short HEAD)"
           fi
+          [[ "$v" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]] || exit 1
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Resolved image version: $v"
 
@@ -96,16 +111,41 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Deploy to k3s over SSH
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.DEPLOY_SSH_HOST }}
-          username: ${{ secrets.DEPLOY_SSH_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ secrets.DEPLOY_SSH_PORT || 22 }}
-          script: |
-            set -e
-            sudo kubectl set image deployment/${{ env.IMAGE_NAME }} \
-              ${{ env.IMAGE_NAME }}=${{ secrets.TCR_REGISTRY }}/${{ secrets.TCR_NAMESPACE }}/${{ env.IMAGE_NAME }}:${{ steps.ver.outputs.version }} \
-              -n kooknet
-            sudo kubectl rollout status deployment/${{ env.IMAGE_NAME }} -n kooknet --timeout=120s
+  deploy:
+    name: Verify or deploy with Docker Compose
+    needs: build_push
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Check build result
+        if: ${{ !inputs.verify_only && needs.build_push.result != 'success' }}
+        run: exit 1
+
+      - name: Run restricted SSH command
+        shell: bash
+        env:
+          HOST: ${{ secrets.COMPOSE_SSH_HOST }}
+          HOST_KEY: ${{ secrets.COMPOSE_SSH_HOST_KEY }}
+          SSH_KEY: ${{ secrets.COMPOSE_SSH_KEY }}
+          SERVICE: kook-net-docs-mcp
+          VERSION: ${{ needs.build_push.outputs.version }}
+          VERIFY_ONLY: ${{ inputs.verify_only || false }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          unset SSH_KEY
+          printf '%s %s\n' "$HOST" "$HOST_KEY" > "$ssh_dir/known_hosts"
+          if [[ "$VERIFY_ONLY" == true ]]; then
+            command="check $SERVICE"
+          else
+            [[ "$VERSION" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]] || exit 1
+            command="deploy $SERVICE $VERSION"
+          fi
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -i "$ssh_dir/key" "deploy-kooknet@$HOST" "$command"
