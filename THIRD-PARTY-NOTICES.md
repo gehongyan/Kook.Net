@@ -1,10 +1,8 @@
 Kook.Net uses third-party libraries or other resources that may be
 distributed under licenses different from the Kook.Net.
 
-In the event that we accidentally failed to list a required notice, please
-bring it to our attention. Post an issue or email us:
-
-            gehongyan1996@outlook.com
+If a required notice is missing, please open an issue or email
+[admin@kooknet.dev](mailto:admin@kooknet.dev).
 
 The attached notices are provided for information only.
 

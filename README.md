@@ -32,6 +32,8 @@ To use Kook.Net in AI tools via the MCP (Model Context Protocol), see the
 You can also review and ask [DeepWiki](https://deepwiki.com/gehongyan/Kook.Net) for help with the source code or
 documentation.
 
+To contact the maintainer, email [admin@kooknet.dev](mailto:admin@kooknet.dev).
+
 ---
 
 ## Targets
