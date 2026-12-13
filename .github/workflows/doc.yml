@@ -55,4 +55,4 @@ jobs:
           destination-repository-username: gehongyan
           destination-repository-name: Kook.Net.Doc
           target-directory: docs
-          user-email: gehongyan1996@126.com
+          user-email: admin@kooknet.dev

@@ -31,6 +31,8 @@
 
 也可查阅与询问 [DeepWiki (英语)](https://deepwiki.com/gehongyan/Kook.Net) 来寻求与源代码及文档相关的帮助。
 
+如需联系项目维护者，请发邮件至 [admin@kooknet.dev](mailto:admin@kooknet.dev)。
+
 ---
 
 ## 目标框架
