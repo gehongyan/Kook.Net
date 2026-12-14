@@ -63,5 +63,10 @@ public enum ModuleType
     /// <summary>
     ///     邀请模块。
     /// </summary>
-    Invite
+    Invite,
+
+    /// <summary>
+    ///     语音模块。
+    /// </summary>
+    Voice
 }

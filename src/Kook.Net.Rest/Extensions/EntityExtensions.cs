@@ -150,6 +150,7 @@ internal static class EntityExtensions
             API.DividerModule { Type: ModuleType.Divider } x => x.ToEntity(),
             API.FileModule { Type: ModuleType.File } x => x.ToEntity(),
             API.AudioModule { Type: ModuleType.Audio } x => x.ToEntity(),
+            API.VoiceModule { Type: ModuleType.Voice } x => x.ToEntity(),
             API.VideoModule { Type: ModuleType.Video } x => x.ToEntity(),
             API.CountdownModule { Type: ModuleType.Countdown } x => x.ToEntity(),
             API.InviteModule { Type: ModuleType.Invite } x => x.ToEntity(),
@@ -184,6 +185,11 @@ internal static class EntityExtensions
     public static AudioModule ToEntity(this API.AudioModule model) =>
         new(model.Source, model.Title, model.Cover);
 
+    public static VoiceModule ToEntity(this API.VoiceModule model) =>
+        new(model.Source, model.Title, model.MediaId,
+            model.Duration.HasValue ? TimeSpan.FromSeconds(model.Duration.Value) : null,
+            model.IsChatVoice, model.Size, model.External, model.CanDownload);
+
     public static VideoModule ToEntity(this API.VideoModule model) =>
         new(model.Source, model.Title, model.Cover, model.Size,
             model.Duration.HasValue ? TimeSpan.FromSeconds(model.Duration.Value) : null,
@@ -208,6 +214,7 @@ internal static class EntityExtensions
             DividerModule { Type: ModuleType.Divider } x => x.ToModel(),
             FileModule { Type: ModuleType.File } x => x.ToModel(),
             AudioModule { Type: ModuleType.Audio } x => x.ToModel(),
+            VoiceModule { Type: ModuleType.Voice } x => x.ToModel(),
             VideoModule { Type: ModuleType.Video } x => x.ToModel(),
             CountdownModule { Type: ModuleType.Countdown } x => x.ToModel(),
             InviteModule { Type: ModuleType.Invite } x => x.ToModel(),
@@ -263,6 +270,19 @@ internal static class EntityExtensions
         Source = entity.Source,
         Title = entity.Title,
         Type = entity.Type
+    };
+
+    public static API.VoiceModule ToModel(this VoiceModule entity) => new()
+    {
+        Type = entity.Type,
+        Source = entity.Source,
+        Title = entity.Title,
+        MediaId = entity.MediaId,
+        Duration = entity.Duration?.TotalSeconds,
+        IsChatVoice = entity.IsChatVoice,
+        Size = entity.Size,
+        External = entity.External,
+        CanDownload = entity.CanDownload
     };
 
     public static API.AudioModule ToModel(this AudioModule entity) => new()

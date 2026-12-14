@@ -159,6 +159,24 @@ internal static class KookRestApiClientExperimentalExtensions
 
     #endregion
 
+    #region Assets
+
+    public static async Task<GetVoiceTranscriptResponse> GetVoiceTranscriptAsync(this KookRestApiClient client,
+        GetVoiceTranscriptParams args, RequestOptions? options = null)
+    {
+        Preconditions.NotEqual(args.ChannelId, 0, nameof(args.ChannelId));
+        Preconditions.NotEqual(args.MessageId, Guid.Empty, nameof(args.MessageId));
+        Preconditions.NotEqual(args.MediaId, 0, nameof(args.MediaId));
+        options = RequestOptions.CreateOrClone(options);
+
+        KookRestApiClient.BucketIds ids = new(channelId: args.ChannelId);
+        return await client.SendJsonAsync<GetVoiceTranscriptResponse>(HttpMethod.Post,
+                () => "asset/voice-transcript", args, ids, ClientBucketType.Unbucketed, false, null, options)
+            .ConfigureAwait(false);
+    }
+
+    #endregion
+
     #region Voice
 
     public static async Task<GetVoiceGatewayResponse> GetVoiceGatewayAsync(this KookRestApiClient client,
