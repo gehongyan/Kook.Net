@@ -5,6 +5,23 @@ title: 变更日志
 
 # 变更日志
 
+## v0.11.4 [2026-12-14]
+
+### 新增
+
+- 支持接收并解析 KOOK 网关事件和 REST 响应中的聊天语音消息。
+- 新增 `IsChatVoiceMessage` 和 `TryExtractChatVoiceUri`，用于判断聊天语音消息并提取音频 URI。
+- （实验性功能）新增 `GetVoiceTranscriptAsync`，用于请求转写频道聊天语音并获取转写状态和文本。
+
+### 修复
+
+- 修复网关收到包含 `voice` 模块的卡片时抛出异常，导致消息无法交付的问题。
+- 将 System.Text.Json 升级到 11.0.1，修复开启 NuGet 审计时 DocFX 的包还原问题。
+
+### 其他
+
+- NuGet 改用受信任发布，并为文档 MCP 服务添加自动化部署。
+
 ## v0.11.3 [2026-11-11]
 
 ### 新增

@@ -2,6 +2,23 @@
 
 ---
 
+## v0.11.4 [2026-12-14]
+
+### Added
+
+- Added support for receiving and parsing KOOK chat voice messages in gateway events and REST responses.
+- Added `IsChatVoiceMessage` and `TryExtractChatVoiceUri` to identify chat voice messages and extract the audio URI.
+- (Experimental) Added `GetVoiceTranscriptAsync` to request a transcript for a channel chat voice message and read its status and text.
+
+### Fixed
+
+- Fixed an exception that prevented gateway delivery of cards containing a `voice` module.
+- Updated System.Text.Json to 11.0.1 to fix the DocFX package restore with NuGet auditing enabled.
+
+### Misc
+
+- Switched NuGet publishing to Trusted Publishing and automated deployment of the documentation MCP server.
+
 ## v0.11.3 [2026-11-11]
 
 ### Added
