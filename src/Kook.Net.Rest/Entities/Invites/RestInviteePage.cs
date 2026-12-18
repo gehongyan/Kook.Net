@@ -9,7 +9,7 @@ namespace Kook.Rest;
 public class RestInviteePage
 {
     /// <summary> 获取当前页的受邀用户。 </summary>
-    public IReadOnlyCollection<RestInvitee> Items { get; }
+    public IReadOnlyCollection<RestInvitee> Invitees { get; }
 
     /// <summary> 获取当前页码。 </summary>
     public int Page { get; }
@@ -34,7 +34,7 @@ public class RestInviteePage
 
     internal RestInviteePage(GetInviteesResponse model)
     {
-        Items = model.Items.Select(item => new RestInvitee(item)).ToImmutableArray();
+        Invitees = model.Items.Select(item => new RestInvitee(item)).ToImmutableArray();
         Page = model.Meta.Page;
         PageSize = model.Meta.PageSize;
         TotalPages = model.Meta.PageTotal;
