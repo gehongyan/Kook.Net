@@ -1,3 +1,4 @@
+using System.Globalization;
 using Kook.Net.Rest;
 
 namespace Kook.API.Rest;
@@ -12,7 +13,7 @@ internal class CreateGuildEmoteParams
     {
         Dictionary<string, object> dic = new()
         {
-            ["guild_id"] = GuildId
+            ["guild_id"] = GuildId.ToString(CultureInfo.InvariantCulture)
         };
         if (Name is not null)
             dic["name"] = $"{Name}";

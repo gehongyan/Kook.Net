@@ -47,7 +47,7 @@ internal static class ThreadHelper
                         channel.Id, category?.Id, info.PageSize, sortOrder, info.Position, options)
                     .ConfigureAwait(false);
                 ExtendedThread[] models = response.Items;
-                IEnumerable<RestThread> entities = models.Select(x =>
+                IEnumerable<RestThread> entities = models.Take(info.PageSize).Select(x =>
                 {
                     RestGuildUser author = RestGuildUser.Create(client, channel.Guild, x.User);
                     return RestThread.Create(client, channel, author, x);

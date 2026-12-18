@@ -345,7 +345,8 @@ internal static class ChannelHelper
     {
         DirectMessage model = await client.ApiClient.GetDirectMessageAsync(
             id, channel.Id, options: options).ConfigureAwait(false);
-        return RestMessage.Create(client, channel, channel.Recipient, model);
+        IUser author = MessageHelper.GetAuthor(client, channel, model);
+        return RestMessage.Create(client, channel, author, model);
     }
 
     public static IAsyncEnumerable<IReadOnlyCollection<RestMessage>> GetDirectMessagesAsync(IDMChannel channel,

@@ -25,7 +25,7 @@ internal class DirectMessage
     [JsonConverter(typeof(DateTimeOffsetUnixTimeMillisecondsConverter))]
     public DateTimeOffset CreateAt { get; set; }
 
-    [JsonPropertyName("update_at")]
+    [JsonPropertyName("updated_at")]
     [JsonConverter(typeof(NullableDateTimeOffsetUnixTimeMillisecondsConverter))]
     public DateTimeOffset? UpdateAt { get; set; }
 

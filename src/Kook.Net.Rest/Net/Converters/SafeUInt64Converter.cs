@@ -12,6 +12,8 @@ internal class SafeUInt64Converter : JsonConverter<ulong>
     {
         if (reader.TokenType == JsonTokenType.Null)
             return 0;
+        if (reader.TokenType == JsonTokenType.Number)
+            return reader.GetUInt64();
         string? value = reader.GetString();
         return !string.IsNullOrWhiteSpace(value) && ulong.TryParse(value, out ulong result)
             ? result
