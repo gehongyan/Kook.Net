@@ -9,6 +9,33 @@ namespace Kook;
 [Trait("Category", "Unit")]
 public class ThreadApiTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThreadPagesDeduplicateBoundaryAndStopWhenCursorStalls(bool stalled)
+    {
+        using ApiTestHandler handler = new();
+        using KookRestClient client = await handler.LoginAsync();
+        RestThreadChannel channel = new(client, new RestGuild(client, 3), 5);
+        const int size = KookConfig.MaxThreadsPerBatch;
+        string Page(int start) => JsonSerializer.Serialize(new
+        {
+            items = Enumerable.Range(start, stalled ? size : size + 1).Select(id => new
+            {
+                id, create_time = 1700000000000L - id, title = "Title", medias = new object[0],
+                preview_content = "Preview", user = JsonSerializer.Deserialize<JsonElement>(ApiTestHandler.User),
+                tags = new object[0]
+            })
+        });
+        handler.Responses.Enqueue(Page(1));
+        handler.Responses.Enqueue(Page(stalled ? 1 : size));
+        var result = await channel.GetThreadsAsync(System.DateTimeOffset.FromUnixTimeMilliseconds(1700000000000L),
+            ThreadSortOrder.CreationTime, size + 1).FlattenAsync();
+        Assert.Equal(Enumerable.Range(1, stalled ? size : size + 1).Select(id => (ulong)id), result.Select(thread => thread.Id));
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Contains($"&time={1700000000000L - size}", handler.Requests[1].Query);
+    }
+
     [Fact]
     public async Task CreateThreadChannelSendsThreadType()
     {

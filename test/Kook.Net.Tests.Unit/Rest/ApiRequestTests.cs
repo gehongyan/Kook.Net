@@ -12,6 +12,27 @@ namespace Kook;
 public class ApiRequestTests
 {
     [Fact]
+    public async Task MemberFiltersAreOptionalAndSentAsQueryParameters()
+    {
+        using ApiTestHandler handler = new();
+        using KookRestClient client = await handler.LoginAsync();
+        RestGuild guild = new(client, 123);
+        const string empty = """{"items":[],"meta":{"page":1,"page_total":0}}""";
+        handler.Responses.Enqueue(empty);
+        handler.Responses.Enqueue(empty);
+        await guild.SearchUsersAsync(_ => { }).FlattenAsync();
+        await guild.SearchUsersAsync(x =>
+        {
+            x.ChannelId = 456;
+            x.UserId = 789;
+        }).FlattenAsync();
+        Assert.DoesNotContain("channel_id", handler.Requests[0].Query);
+        Assert.DoesNotContain("filter_user_id", handler.Requests[0].Query);
+        Assert.Contains("&channel_id=456", handler.Requests[1].Query);
+        Assert.Contains("&filter_user_id=789", handler.Requests[1].Query);
+    }
+
+    [Fact]
     public async Task MuteAndDeafenUseStringUserId()
     {
         using ApiTestHandler handler = new();

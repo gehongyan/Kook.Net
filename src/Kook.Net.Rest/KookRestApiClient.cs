@@ -423,6 +423,10 @@ internal class KookRestApiClient : IDisposable
         {
             SearchGuildMemberProperties properties = new();
             func(properties);
+            if (properties.ChannelId.HasValue)
+                builder.Append($"&channel_id={properties.ChannelId.Value}");
+            if (properties.UserId.HasValue)
+                builder.Append($"&filter_user_id={properties.UserId.Value}");
             if (!string.IsNullOrWhiteSpace(properties.SearchName))
                 builder.Append($"&search={UrlEncode(properties.SearchName)}");
             if (properties.RoleId.HasValue)
