@@ -2,6 +2,21 @@
 
 ---
 
+## v0.11.5 [2026-12-18]
+
+### Added
+
+- Added `GetInviteesAsync` to look up invitees by code or URL, filter by status and time, and see how many members stayed or left. `RestInviteePage.Invitees` contains the current page, with 50 users per page by default.
+- Added `ChannelId` and `UserId` filters to `SearchGuildMemberProperties` for guild member searches.
+
+### Fixed
+
+- Fixed pagination for guild bans and stopped pagination when KOOK returns a previous page.
+- Fixed thread channel creation, category filtering, reply ordering, and duplicate threads across pages.
+- Corrected the author and edit timestamp of direct messages and the mapping of the current user's phone number and invite count.
+- Fixed the HTTP method for channel permission queries and the request fields for guild mutes, deafens, emote uploads, and friend requests.
+- Fixed parsing of invites without a channel and friend lists containing unknown intimacy states.
+
 ## v0.11.4 [2026-12-14]
 
 ### Added
