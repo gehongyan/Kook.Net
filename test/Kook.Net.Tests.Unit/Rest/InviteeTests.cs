@@ -63,7 +63,7 @@ public class InviteeTests
         handler.Responses.Enqueue("""{"items":[],"meta":{"page":1,"page_total":0},"count":0,"keep_count":0,"loss_count":0}""");
         var invite = Assert.IsType<RestInvite>(Assert.Single(await new RestGuild(client, 3).GetInvitesAsync()));
         Assert.Empty((await invite.GetInviteesAsync()).Invitees);
-        Assert.Equal("?id=abc&page=1&page_size=20&guild_id=3", handler.Requests[1].Query);
+        Assert.Equal("?id=abc&page=1&page_size=50&guild_id=3", handler.Requests[1].Query);
     }
 
     [Fact]
