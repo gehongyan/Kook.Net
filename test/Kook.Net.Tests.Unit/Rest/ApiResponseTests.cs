@@ -73,6 +73,36 @@ public class ApiResponseTests
         Assert.Equal(channelId == 0 ? null : (ulong?)channelId, invite.ChannelId);
     }
 
+    private static readonly string FirstBanPage = $$"""
+        {"items":[{"user_id":"1","created_time":1700000000000,"remark":"","user":{{ApiTestHandler.User}}}],
+         "meta":{"page":1,"page_total":2,"page_size":1,"total":2} }
+        """;
+
+    [Fact]
+    public async Task BansStopWhenTheSamePageIsReturnedTwice()
+    {
+        using ApiTestHandler handler = new();
+        using KookRestClient client = await handler.LoginAsync();
+        RestGuild guild = new(client, 3);
+        handler.Responses.Enqueue(FirstBanPage);
+        handler.Responses.Enqueue(FirstBanPage);
+        Assert.Single(await guild.GetBansAsync());
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task BanLookupStopsAtMatchAndReturnsNullForMissingUser()
+    {
+        using ApiTestHandler handler = new();
+        using KookRestClient client = await handler.LoginAsync();
+        RestGuild guild = new(client, 3);
+        handler.Responses.Enqueue(FirstBanPage);
+        Assert.NotNull(await guild.GetBanAsync(1));
+        Assert.Single(handler.Requests);
+        handler.Responses.Enqueue("""{"items":[],"meta":{"page":1,"page_total":0}}""");
+        Assert.Null(await guild.GetBanAsync(2));
+    }
+
     [Fact]
     public async Task BansFollowPaginationAndFindMembersOnLaterPages()
     {

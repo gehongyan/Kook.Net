@@ -354,7 +354,8 @@ internal class KookRestApiClient : IDisposable
                     method, endpointExpr, pageMeta.PageSize, pageMeta.Page,
                     ids, clientBucket, false, options)
                 .ConfigureAwait(false);
-            if (pagedResp is null)
+            // Stop if the server repeats a previous page instead of advancing.
+            if (pagedResp is null || pagedResp.Meta.Page < pageMeta.Page)
                 yield break;
             pageMeta = pagedResp.Meta;
             pageMeta.Page++;
