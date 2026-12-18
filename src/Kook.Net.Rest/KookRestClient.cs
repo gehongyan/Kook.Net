@@ -74,6 +74,22 @@ public class KookRestClient : BaseKookClient, IKookClient
 
     #endregion
 
+    #region Invites
+
+    /// <summary>
+    ///     获取通过指定邀请码或邀请链接加入服务器的用户列表及汇总数据。
+    /// </summary>
+    /// <param name="codeOrUrl"> 邀请码或完整的邀请链接。 </param>
+    /// <param name="guildId"> 邀请所属服务器的 ID。 </param>
+    /// <param name="func"> 用于设置分页和筛选条件的委托。 </param>
+    /// <param name="options"> 发送请求时要使用的选项。 </param>
+    /// <returns> 表示异步获取操作的任务，其结果为一页受邀用户及邀请汇总数据。 </returns>
+    public Task<RestInviteePage> GetInviteesAsync(string codeOrUrl, ulong? guildId = null,
+        Action<InviteeQueryProperties>? func = null, RequestOptions? options = null) =>
+        InviteHelper.GetInviteesAsync(this, codeOrUrl, guildId, func, options);
+
+    #endregion
+
     #region Guilds
 
     /// <summary>

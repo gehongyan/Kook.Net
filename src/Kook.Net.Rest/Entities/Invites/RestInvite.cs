@@ -104,6 +104,15 @@ public class RestInvite : RestEntity<uint>, IInvite, IUpdateable
         Update(updateModel);
     }
 
+    /// <summary>
+    ///     获取通过此邀请加入服务器的用户列表及汇总数据。
+    /// </summary>
+    /// <param name="func"> 用于设置分页和筛选条件的委托。 </param>
+    /// <param name="options"> 发送请求时要使用的选项。 </param>
+    /// <returns> 表示异步获取操作的任务，其结果为一页受邀用户及邀请汇总数据。 </returns>
+    public Task<RestInviteePage> GetInviteesAsync(Action<InviteeQueryProperties>? func = null, RequestOptions? options = null) =>
+        InviteHelper.GetInviteesAsync(Kook, Code, GuildId, func, options);
+
     /// <inheritdoc />
     public Task DeleteAsync(RequestOptions? options = null) =>
         InviteHelper.DeleteAsync(this, Kook, options);

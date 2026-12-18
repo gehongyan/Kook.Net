@@ -1778,6 +1778,39 @@ internal class KookRestApiClient : IDisposable
             ids, ClientBucketType.SendEdit, new PageMeta(fromPage, limit), options);
     }
 
+    public async Task<GetInviteesResponse> GetInviteesAsync(string codeOrUrl, ulong? guildId,
+        Action<InviteeQueryProperties>? func, RequestOptions? options)
+    {
+        Preconditions.NotNullOrWhitespace(codeOrUrl, nameof(codeOrUrl));
+        Preconditions.NotEqual(guildId, 0, nameof(guildId));
+        InviteeQueryProperties properties = new();
+        func?.Invoke(properties);
+        Preconditions.GreaterThan(properties.Page, 0, nameof(properties.Page));
+        Preconditions.GreaterThan(properties.PageSize, 0, nameof(properties.PageSize));
+        if (properties.StartTime > properties.EndTime)
+            throw new ArgumentException("The start time must not be later than the end time.", nameof(properties.StartTime));
+
+        string parameter = Uri.TryCreate(codeOrUrl, UriKind.Absolute, out _) ? "invite_url" : "id";
+        string query = $"?{parameter}={UrlEncode(codeOrUrl)}&page={properties.Page}&page_size={properties.PageSize}";
+        if (guildId.HasValue)
+            query += $"&guild_id={guildId.Value}";
+        if (properties.Status is { } status)
+        {
+            Preconditions.IsDefined(status, nameof(properties.Status));
+            query += $"&status={(int)status}";
+        }
+        if (properties.StartTime is { } start)
+            query += $"&start_time={UrlEncode(start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))}";
+        if (properties.EndTime is { } end)
+            query += $"&end_time={UrlEncode(end.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))}";
+
+        options = RequestOptions.CreateOrClone(options);
+        BucketIds ids = new(guildId ?? 0);
+        return await SendAsync<GetInviteesResponse>(HttpMethod.Get,
+                () => $"invite/invitees{query}", ids, ClientBucketType.SendEdit, false, options)
+            .ConfigureAwait(false);
+    }
+
     public async Task<CreateGuildInviteResponse> CreateGuildInviteAsync(CreateGuildInviteParams args, RequestOptions? options = null)
     {
         Preconditions.NotNull(args, nameof(args));
