@@ -5,15 +5,10 @@ title: 文档 MCP 服务
 
 # 文档 MCP 服务
 
-Kook.Net 提供一个 [MCP](https://modelcontextprotocol.io/)（Model Context Protocol）服务，
-将本类库的 API 元数据、源码与指南文档暴露给支持 MCP 的 AI 客户端，如各类 AI 编辑器与命令行工具。
-在开发时让 AI 直接查询 Kook.Net 的类型签名、成员、实现源码和概念文档，
-而不必让它凭记忆臆测或翻阅网页。
+支持 [MCP](https://modelcontextprotocol.io/)（Model Context Protocol）的工具可在线查询 Kook.Net 的 API、
+源码和指南。该服务可独立使用，也可配合 [Bot 开发 Skill](../skill/intro.md) 编写或调试机器人。
 
-该服务随文档站的发布流程一同更新，每当文档站发布新版本，MCP 服务镜像也会重新构建并部署，
-因此它提供的信息与当前文档版本保持一致。
-
-该服务以 Streamable HTTP 协议对外提供，公开地址为：
+服务随文档站发布，使用 Streamable HTTP 协议。请将下列地址配置到您的 AI 客户端。
 
 ```
 https://mcp.kooknet.dev/
@@ -21,7 +16,7 @@ https://mcp.kooknet.dev/
 
 ## 工具
 
-服务内置以下工具，供 AI 客户端调用：
+查询文档无需 Bot 令牌。请使用公开的 API 名称和文档关键词，避免提交密钥、原始日志或私有代码。
 
 | 工具 | 作用 |
 | --- | --- |
@@ -30,17 +25,23 @@ https://mcp.kooknet.dev/
 | `get_api` | 按 uid 精确获取类型或成员的签名、摘要、参数与返回值。 |
 | `get_type_members` | 列出某个类型的直接成员（方法、属性、事件、字段等）。 |
 | `get_source` | 按 uid 返回类型或成员定义处的源码片段。 |
-| `read_source_file` | 按仓库相对路径读取某个源码文件的内容。 |
+| `read_source_file` | 按仓库相对路径读取 `src/` 下的 `.cs` 文件。 |
 | `list_guides` | 列出指南、速查手册、示例说明与更新日志等概念文档。 |
 | `read_guide` | 读取一篇概念文档的原始内容。 |
 
-典型的调用链是：先用 `search_docs` 或 `find_api` 定位到目标，拿到 uid 后用 `get_api`
-查看签名与文档，用 `get_type_members` 展开成员，再用 `get_source` 查看实现源码；
-概念性问题则走 `list_guides` 与 `read_guide`。
+配置完成后，可以让 AI 执行一次只读查询，确认工具可用。
+
+```text
+请使用 Kook.Net 文档 MCP 的 find_api 搜索 MessageButtonClicked，
+用 get_api 获取频道按钮和私聊按钮两个事件的签名，比较参数类型。
+```
+
+若要了解实现细节，可让 AI 将查询结果中的 uid 传给 `get_source`。
+阅读指南时，可先用 `list_guides` 查找相对路径，再用 `read_guide` 读取原文。
 
 > [!NOTE]
 > 该服务提供的源码包含 internal / private 等非公开可访问性的实现细节，
-> 方便 AI 理解类库内部行为。这些细节不会出现在公开的 API 文档站上。
+> 方便 AI 理解类库内部行为。开发 Bot 时，请以项目实际引用版本的公开 API 为准。
 
 ## 配置
 
@@ -164,12 +165,10 @@ Windsurf 的远程服务器使用 `serverUrl` 字段。
 
 ### Codex
 
-在 `~/.codex/config.toml` 中添加远程服务器（Codex 使用 TOML 配置）：
+在 [Codex 的配置文件](https://developers.openai.com/codex/mcp/) `~/.codex/config.toml` 中添加远程服务器。
 
 ```toml
 [mcp_servers.kook-net-doc]
-enabled = true
-type = "http"
 url = "https://mcp.kooknet.dev/"
 ```
 

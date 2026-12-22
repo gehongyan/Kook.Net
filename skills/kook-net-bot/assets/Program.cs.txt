@@ -1,0 +1,64 @@
+using Kook;
+using Kook.WebSocket;
+
+string? token = Environment.GetEnvironmentVariable("KOOK_BOT_TOKEN");
+if (string.IsNullOrWhiteSpace(token))
+{
+    Console.Error.WriteLine("请设置环境变量 KOOK_BOT_TOKEN。");
+    return 1;
+}
+
+using KookSocketClient client = new();
+using CancellationTokenSource shutdown = new();
+Console.CancelKeyPress += OnCancel;
+client.Log += entry =>
+{
+    Console.Error.WriteLine($"[{entry.Severity}] {entry.Source} {entry.Exception?.GetType().Name}");
+    return Task.CompletedTask;
+};
+client.Ready += () =>
+{
+    Console.WriteLine("Bot 已就绪。按 Ctrl+C 停止。");
+    return Task.CompletedTask;
+};
+client.MessageReceived += OnMessageAsync;
+
+try
+{
+    await client.LoginAsync(TokenType.Bot, token);
+    await client.StartAsync();
+    await Task.Delay(Timeout.Infinite, shutdown.Token);
+}
+catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
+{
+    // Ctrl+C
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"Bot 启动或运行失败，异常类型为 {ex.GetType().Name}。");
+    return 1;
+}
+finally
+{
+    Console.CancelKeyPress -= OnCancel;
+    await client.StopAsync();
+}
+
+return 0;
+
+void OnCancel(object? sender, ConsoleCancelEventArgs args)
+{
+    args.Cancel = true;
+    shutdown.Cancel();
+}
+
+async Task OnMessageAsync(SocketMessage message, SocketGuildUser author, SocketTextChannel channel)
+{
+    if (channel.Type != ChannelType.Text ||
+        message is not SocketUserMessage { Source: MessageSource.User, Content: "!ping" } ||
+        message.Type is not (MessageType.Text or MessageType.KMarkdown) ||
+        author.Id == client.CurrentUser?.Id)
+        return;
+
+    await channel.SendTextAsync("pong");
+}

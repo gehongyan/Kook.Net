@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kook.Net Bot 开发"
+  short_description: "用 C# 和 Kook.Net 开发、调试与维护 KOOK 机器人"
+  default_prompt: "请使用 $kook-net-bot 为当前项目添加一个响应 !ping 的 KOOK 机器人，并验证它可以编译。"
