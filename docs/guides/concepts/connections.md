@@ -18,13 +18,13 @@ title: 管理连接
 
 因此，您需要订阅基于连接状态的事件，来准确地了解客户端何时启动/终止了连接。
 
-所有的客户端都提供了 `Connected` 和 `Disconnected` 事件，
-分别在连接启动或关闭时触发。需要注意的是，在 [KookSocketClient] 中，
-`Connected` 并不代表客户端完成了初始化以供业务逻辑进行调用。
+[KookSocketClient] 提供 `Connected` 和 `Disconnected` 事件，分别表示网关连接建立和断开。
+请在启动前订阅这些事件。需要在客户端就绪时运行的逻辑可以订阅 `Ready`。
 
-[KookSocketClient] 上提供了一个单独的事件 `Ready`，
-仅当客户端下载完成所有必要的数据（如：服务器频道信息等），且拥有了完整了数据缓存，
-该事件才会被触发。
+`Ready` 的触发时机取决于 [启动缓存模式](xref:Kook.WebSocket.StartupCacheFetchMode)。
+`Synchronous` 会等待服务器基础数据下载任务完成，`Asynchronous` 在后台下载，`Lazy` 则按需获取。
+默认的 `Auto` 会根据服务器数量选择模式。因此，处理 `Ready` 时仍需确认目标服务器的
+`IsAvailable` 和所需的频道、成员等是否已在缓存中。完整成员列表和语音状态需要另行按需下载。
 
 [KookSocketClient]: xref:Kook.WebSocket.KookSocketClient
 
