@@ -12,5 +12,6 @@ internal class RequestFriendParams
 
     [JsonPropertyName("guild_id")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonNumberHandling(JsonNumberHandling.WriteAsString)]
     public ulong? GuildId { get; set; }
 }

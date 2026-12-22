@@ -13,7 +13,7 @@ readonly KookSocketClient _socketClient;
 
 ```csharp
 // 使用默认配置创建 WebSocket 客户端
-_socketClient = new KookRestClient();
+_socketClient = new KookSocketClient();
 // 使用自定义配置创建 WebSocket 客户端
 _socketClient = new KookSocketClient(new KookSocketConfig
 {

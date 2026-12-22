@@ -35,42 +35,48 @@ internal static class ThreadHelper
         return entity;
     }
 
-    public static IAsyncEnumerable<IReadOnlyCollection<RestThread>> GetThreadsAsync(
+    public static async IAsyncEnumerable<IReadOnlyCollection<RestThread>> GetThreadsAsync(
         IThreadChannel channel, BaseKookClient client, DateTimeOffset? referenceTimestamp,
-        ThreadSortOrder sortOrder, int limit, IThreadCategory? category, RequestOptions? options)
+        ThreadSortOrder sortOrder, int limit, IThreadCategory? category, RequestOptions? options,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        return new PagedAsyncEnumerable<RestThread, DateTimeOffset?>(
-            KookConfig.MaxThreadsPerBatch,
-            async (info, _) =>
-            {
-                QueryThreadsResponse response = await client.ApiClient.QueryThreadsAsync(
-                        channel.Id, category?.Id, info.PageSize, sortOrder, info.Position, options)
-                    .ConfigureAwait(false);
-                ExtendedThread[] models = response.Items;
-                IEnumerable<RestThread> entities = models.Select(x =>
+        HashSet<ulong> seen = [];
+        while (limit > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            // 翻页时，服务端可能重复返回作为时间边界的帖子。
+            int pageSize = Math.Min(limit, KookConfig.MaxThreadsPerBatch);
+            if (seen.Count > 0 && pageSize < KookConfig.MaxThreadsPerBatch)
+                pageSize++;
+            QueryThreadsResponse response = await client.ApiClient.QueryThreadsAsync(
+                    channel.Id, category?.Id, pageSize, sortOrder, referenceTimestamp, options)
+                .ConfigureAwait(false);
+            IReadOnlyCollection<RestThread> page = [..response.Items
+                .Where(model => seen.Add(model.Id))
+                .Take(Math.Min(pageSize, limit))
+                .Select(model =>
                 {
-                    RestGuildUser author = RestGuildUser.Create(client, channel.Guild, x.User);
-                    return RestThread.Create(client, channel, author, x);
-                });
-                return [..entities];
-            },
-            (info, lastPage) =>
+                    RestGuildUser author = RestGuildUser.Create(client, channel.Guild, model.User);
+                    return RestThread.Create(client, channel, author, model);
+                })];
+            if (page.Count == 0)
+                yield break;
+            yield return page;
+            limit -= page.Count;
+            if (limit == 0 || response.Items.Length < pageSize)
+                yield break;
+
+            RestThread lastThread = page.Last();
+            DateTimeOffset? next = (sortOrder == ThreadSortOrder.Inherited ? channel.DefaultSortOrder : sortOrder) switch
             {
-                if (lastPage.Count < info.PageSize)
-                    return false;
-                RestThread? lastThread = lastPage.LastOrDefault();
-                info.Position = sortOrder switch
-                {
-                    ThreadSortOrder.LatestActivity => lastThread?.LatestActiveTimestamp,
-                    ThreadSortOrder.CreationTime => lastThread?.Timestamp,
-                    ThreadSortOrder.Inherited when channel.DefaultSortOrder is ThreadSortOrder.LatestActivity => lastThread?.LatestActiveTimestamp,
-                    ThreadSortOrder.Inherited when channel.DefaultSortOrder is ThreadSortOrder.CreationTime => lastThread?.Timestamp,
-                    _ => null
-                };
-                return info.Position.HasValue;
-            },
-            referenceTimestamp,
-            limit);
+                ThreadSortOrder.LatestActivity => lastThread.LatestActiveTimestamp,
+                ThreadSortOrder.CreationTime => lastThread.Timestamp,
+                _ => null
+            };
+            if (!next.HasValue || next >= referenceTimestamp)
+                yield break;
+            referenceTimestamp = next;
+        }
     }
 
     public static async Task<RestThread> CreateThreadAsync(IThreadChannel channel, BaseKookClient client,

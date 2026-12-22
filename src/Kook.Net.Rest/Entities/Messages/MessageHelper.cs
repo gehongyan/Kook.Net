@@ -442,6 +442,10 @@ internal static class MessageHelper
                     Attachment audio = new(AttachmentType.Audio, audioModule.Source, audioModule.Title);
                     attachments.Add(audio);
                     break;
+                case VoiceModule voiceModule:
+                    attachments.Add(new Attachment(AttachmentType.Audio, voiceModule.Source, voiceModule.Title,
+                        size: voiceModule.Size, duration: voiceModule.Duration));
+                    break;
                 case VideoModule videoModule:
                     Attachment video = new(AttachmentType.Video, videoModule.Source, videoModule.Title, videoModule.Cover,
                         videoModule.Size, null, videoModule.Duration, videoModule.Width, videoModule.Height);

@@ -1,35 +1,30 @@
 using Kook;
 using Kook.WebSocket;
 
-public class Program
+string? token = Environment.GetEnvironmentVariable("KookToken");
+if (string.IsNullOrWhiteSpace(token))
+    throw new InvalidOperationException("请设置环境变量 KookToken。");
+
+using KookSocketClient client = new(new KookSocketConfig { MessageCacheSize = 100 });
+client.MessageUpdated += MessageUpdatedAsync;
+client.Ready += () =>
 {
-    private KookSocketClient _client;
-    public static Task Main(string[] args) => new Program().MainAsync();
-	
-    public async Task MainAsync()
-    {
-        // 如需使用事件中的 Cacheable<IMessage, Guid> 实体，
-        // 您可能需要在客户端配置中启用消息缓存。
-        var _config = new KookSocketConfig { MessageCacheSize = 100 };
-        _client = new KookSocketClient(_config);
+    Console.WriteLine("Bot 已就绪。");
+    return Task.CompletedTask;
+};
 
-        await _client.LoginAsync(TokenType.Bot, Environment.GetEnvironmentVariable("KookToken"));
-        await _client.StartAsync();
+await client.LoginAsync(TokenType.Bot, token);
+await client.StartAsync();
+await Task.Delay(Timeout.Infinite);
 
-        _client.MessageUpdated += MessageUpdated;
-        _client.Ready += () => 
-        {
-            Console.WriteLine("Bot is connected!");
-            return Task.CompletedTask;
-        }
-		
-        await Task.Delay(Timeout.Infinite);
-    }
+static Task MessageUpdatedAsync(Cacheable<IMessage, Guid> before,
+    Cacheable<IMessage, Guid> after, SocketTextChannel channel)
+{
+    // 未命中缓存时，无法从 API 恢复消息编辑前的内容。
+    if (before.Value is { } oldMessage && after.Value is { } newMessage)
+        Console.WriteLine($"消息 {after.Id} 的内容长度从 {oldMessage.Content.Length} 变为 {newMessage.Content.Length}。");
+    else
+        Console.WriteLine($"频道 {channel.Id} 中的消息 {after.Id} 已编辑，缓存中没有旧内容。");
 
-    private async Task MessageUpdated(Cacheable<IMessage, Guid> before, SocketMessage after, ISocketMessageChannel channel)
-    {
-        // 如果没有启用消息缓存，消息下载方法可能会获得与 `after` 完全相同的实体
-        var message = await before.GetOrDownloadAsync();
-        Console.WriteLine($"{message} -> {after}");
-    }
+    return Task.CompletedTask;
 }

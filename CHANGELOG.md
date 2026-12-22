@@ -2,6 +2,38 @@
 
 ---
 
+## v0.11.5 [2026-12-18]
+
+### Added
+
+- Added `GetInviteesAsync` to look up invitees by code or URL, filter by status and time, and see how many members stayed or left. `RestInviteePage.Invitees` contains the current page, with 50 users per page by default.
+- Added `ChannelId` and `UserId` filters to `SearchGuildMemberProperties` for guild member searches.
+
+### Fixed
+
+- Fixed pagination for guild bans and stopped pagination when KOOK returns a previous page.
+- Fixed thread channel creation, category filtering, reply ordering, and duplicate threads across pages.
+- Corrected the author and edit timestamp of direct messages and the mapping of the current user's phone number and invite count.
+- Fixed the HTTP method for channel permission queries and the request fields for guild mutes, deafens, emote uploads, and friend requests.
+- Fixed parsing of invites without a channel and friend lists containing unknown intimacy states.
+
+## v0.11.4 [2026-12-14]
+
+### Added
+
+- Added support for receiving and parsing KOOK chat voice messages in gateway events and REST responses.
+- Added `IsChatVoiceMessage` and `TryExtractChatVoiceUri` to identify chat voice messages and extract the audio URI.
+- (Experimental) Added `GetVoiceTranscriptAsync` to request a transcript for a channel chat voice message and read its status and text.
+
+### Fixed
+
+- Fixed an exception that prevented gateway delivery of cards containing a `voice` module.
+- Updated System.Text.Json to 11.0.1 to fix the DocFX package restore with NuGet auditing enabled.
+
+### Misc
+
+- Switched NuGet publishing to Trusted Publishing and automated deployment of the documentation MCP server.
+
 ## v0.11.3 [2026-11-11]
 
 ### Added

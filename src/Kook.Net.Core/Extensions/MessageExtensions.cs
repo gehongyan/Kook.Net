@@ -212,6 +212,38 @@ public static class MessageExtensions
             .ConfigureAwait(false);
 
     /// <summary>
+    ///     获取此消息是否包含聊天语音。
+    /// </summary>
+    /// <param name="msg"> 要判断的消息。 </param>
+    /// <returns> 如果此消息包含聊天语音，则为 <c>true</c>；否则为 <c>false</c>。 </returns>
+    public static bool IsChatVoiceMessage(this IUserMessage msg) =>
+        msg.Type == MessageType.Card && EnumerateChatVoiceModules(msg).Any();
+
+    /// <summary>
+    ///     尝试提取消息中第一条具有有效绝对 URI 的聊天语音。
+    /// </summary>
+    /// <param name="msg"> 要提取聊天语音的消息。 </param>
+    /// <param name="uri"> 提取出的聊天语音 URI。 </param>
+    /// <returns> 如果成功提取，则为 <c>true</c>；否则为 <c>false</c>。 </returns>
+    public static bool TryExtractChatVoiceUri(this IUserMessage msg, [NotNullWhen(true)] out Uri? uri)
+    {
+        if (msg.Type == MessageType.Card)
+        {
+            foreach (VoiceModule voice in EnumerateChatVoiceModules(msg))
+            {
+                if (Uri.TryCreate(voice.Source, UriKind.Absolute, out uri))
+                    return true;
+            }
+        }
+
+        uri = null;
+        return false;
+    }
+
+    internal static IEnumerable<VoiceModule> EnumerateChatVoiceModules(IUserMessage msg) =>
+        msg.Cards.SelectMany(card => card.Modules).OfType<VoiceModule>().Where(voice => voice.IsChatVoice);
+
+    /// <summary>
     ///     获取此消息是否可能是图文混排消息。
     /// </summary>
     /// <param name="msg"> 要判断的消息。 </param>

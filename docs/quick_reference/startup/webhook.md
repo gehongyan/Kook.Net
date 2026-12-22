@@ -12,6 +12,10 @@ Webhook 客户端的抽象类是 `KookWebhookClient`。
 ### 单实例
 
 ```csharp
+using Kook;
+using Kook.Net.Webhooks.AspNet;
+using Kook.Webhook.AspNet;
+
 // 创建服务主机构建器
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -22,11 +26,11 @@ builder.Services.AddKookAspNetWebhookClient(config =>
 
     // 由 KookWebhookConfig 提供的配置项
     // Webhook 负载验证令牌
-    config.VerifyToken = default;
+    config.VerifyToken = builder.Configuration["KOOK_VERIFY_TOKEN"];
     // Webhook 负载解密密钥
-    config.EncryptKey = default;
-    // 启动时是否等待 Webhook 验证挑战后再开始启动 Bot 服务
-    config.StartupWaitForChallenge = false;
+    config.EncryptKey = builder.Configuration["KOOK_ENCRYPT_KEY"];
+    // 设为 false 时等待 Webhook 验证挑战后再登录
+    config.AutoLogin = true;
     // Webhook 提供程序，此处为由 KookAspNetWebhookConfig 设置的默认值
     config.WebhookProvider = DefaultAspNetWebhookProvider.Instance;
 
@@ -34,17 +38,19 @@ builder.Services.AddKookAspNetWebhookClient(config =>
     // 令牌类型
     config.TokenType = TokenType.Bot;
     // 令牌
-    config.Token = default;
+    config.Token = builder.Configuration["KOOK_BOT_TOKEN"];
     // 是否验证令牌格式
     config.ValidateToken = true;
     // 请求的路由终结点
-    config.RouteEndpoint = "kook";
-    // 配置 KookAspNetWebhookClient
-    config.ConfigureKookClient = (serviceProvider, client) => { };
+    config.RoutePattern = "kook";
 });
 
 // 构建服务主机
 WebApplication app = builder.Build();
+
+// 在启动服务前订阅事件
+var client = app.Services.GetRequiredService<KookAspNetWebhookClient>();
+client.Ready += () => Task.CompletedTask;
 
 // 配置 Webhook 终结点
 app.UseKookEndpoint();
@@ -56,6 +62,9 @@ await app.RunAsync();
 ### 多实例
 
 ```csharp
+using Kook;
+using Kook.Webhook.AspNet;
+
 const string FooClientName = "Foo"; // 客户端名称，用于指定容器内多客户端实例的服务键及配置项的名称
 const string BarClientName = "Bar"; // 客户端名称，用于指定容器内多客户端实例的服务键及配置项的名称
 
@@ -65,19 +74,20 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 // 添加 KookAspNetWebhookClient 键控服务并进行必要的配置
 builder.Services.AddKeyedKookAspNetWebhookClient(FooClientName, new KookAspNetWebhookConfig
 {
-    // 为每个实例分别配置不同的请求路由终结点
-    RoutePattern = "kook-foo",
-
-    // 其他配置项参见单实例配置
+    TokenType = TokenType.Bot,
+    Token = builder.Configuration["FOO_BOT_TOKEN"],
+    VerifyToken = builder.Configuration["FOO_VERIFY_TOKEN"],
+    EncryptKey = builder.Configuration["FOO_ENCRYPT_KEY"],
+    RoutePattern = "kook-foo"
 });
 builder.Services.AddKeyedKookAspNetWebhookClient(BarClientName, new KookAspNetWebhookConfig
 {
-    // 为每个实例分别配置不同的请求路由终结点
-    RoutePattern = "kook-bar",
-
-    // 其他配置项参见单实例配置
+    TokenType = TokenType.Bot,
+    Token = builder.Configuration["BAR_BOT_TOKEN"],
+    VerifyToken = builder.Configuration["BAR_VERIFY_TOKEN"],
+    EncryptKey = builder.Configuration["BAR_ENCRYPT_KEY"],
+    RoutePattern = "kook-bar"
 });
-builder.Services.AddHostedService<KookClientSubscriptionService>();
 
 // 构建服务主机
 WebApplication app = builder.Build();
@@ -93,23 +103,22 @@ await app.RunAsync();
 ## HTTP Listener 实现
 
 ```csharp
+using Kook;
+using Kook.Net.Webhooks.HttpListener;
+using Kook.Webhook.HttpListener;
 
-// 使用默认配置创建 WebSocket 客户端
-KookHttpListenerWebhookClient webhookClient = new KookHttpListenerWebhookClient();
-// 使用自定义配置创建 WebSocket 客户端
-KookHttpListenerWebhookClient webhookClient = new KookHttpListenerWebhookClient(new KookHttpListenerWebhookConfig
+// 创建基于 HTTP Listener 的 Webhook 客户端
+using var webhookClient = new KookHttpListenerWebhookClient(new KookHttpListenerWebhookConfig
 {
     // 包含 KookRestConfig 及 KookSocketConfig 的全部配置项，此处略
 
     // 由 KookWebhookConfig 提供的配置项
     // Webhook 负载验证令牌
-    VerifyToken = default,
+    VerifyToken = Environment.GetEnvironmentVariable("KOOK_VERIFY_TOKEN"),
     // Webhook 负载解密密钥
-    EncryptKey = default,
-    // 启动时是否等待 Webhook 验证挑战后再开始启动 Bot 服务
-    StartupWaitForChallenge = false,
-    // Webhook 提供程序，此处为由 KookAspNetWebhookConfig 设置的默认值
-    WebhookProvider = DefaultAspNetWebhookProvider.Instance,
+    EncryptKey = Environment.GetEnvironmentVariable("KOOK_ENCRYPT_KEY"),
+    // 使用 KookHttpListenerWebhookConfig 的默认提供程序
+    WebhookProvider = DefaultHttpListenerWebhookProvider.Instance,
 
     // 由 KookHttpListenerWebhookConfig 提供的配置项
     // 用于 HttpListener 的 URI 前缀列表
@@ -128,11 +137,14 @@ KookHttpListenerWebhookClient webhookClient = new KookHttpListenerWebhookClient(
 });
 
 // Token
-string token = null;
+string token = Environment.GetEnvironmentVariable("KOOK_BOT_TOKEN")
+    ?? throw new InvalidOperationException("请设置环境变量 KOOK_BOT_TOKEN。");
 // 登录
 await webhookClient.LoginAsync(TokenType.Bot, token);
 // 启动
 await webhookClient.StartAsync();
+// 控制台示例中等待用户按下回车键
+Console.ReadLine();
 // 停止
 await webhookClient.StopAsync();
 // 登出

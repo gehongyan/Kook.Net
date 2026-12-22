@@ -8,6 +8,48 @@ namespace Kook;
 public class CardJsonTests
 {
     [Fact]
+    public void ParseChatVoiceCard()
+    {
+        // language=json
+        const string json = """
+            [{
+                "type": "card", "theme": "invisible", "color": "", "size": "lg", "expand": false,
+                "modules": [
+                    {
+                        "type": "voice", "media_id": 558391205, "duration": 5, "is_chat_voice": 1,
+                        "title": "", "src": "https://voice.kookapp.cn/voice/example.mp3",
+                        "external": true, "size": 16320, "canDownload": true, "elements": []
+                    },
+                    {
+                        "type": "context",
+                        "elements": [{"type": "plain-text", "emoji": true, "content": "当前版本暂不支持语音条，请升级后查看", "elements": []}]
+                    }
+                ]
+            }]
+            """;
+
+        ICard card = Assert.Single(MessageHelper.ParseCards(json));
+        Assert.Collection(card.Modules,
+            module =>
+            {
+                VoiceModule voice = Assert.IsType<VoiceModule>(module);
+                Assert.Equal(ModuleType.Voice, voice.Type);
+                Assert.Equal(558391205UL, voice.MediaId);
+                Assert.Equal(TimeSpan.FromSeconds(5), voice.Duration);
+                Assert.True(voice.IsChatVoice);
+                Assert.True(voice.External);
+                Assert.True(voice.CanDownload);
+            },
+            module => Assert.IsType<ContextModule>(module));
+
+        Attachment attachment = Assert.Single(MessageHelper.ParseAttachments([card]));
+        Assert.Equal(AttachmentType.Audio, attachment.Type);
+        Assert.Equal("https://voice.kookapp.cn/voice/example.mp3", attachment.Url);
+        Assert.Equal(16320, attachment.Size);
+        Assert.Equal(TimeSpan.FromSeconds(5), attachment.Duration);
+    }
+
+    [Fact]
     public void ToJsonAndParseEquals()
     {
         DateTimeOffset now = DateTimeOffset.Now;

@@ -76,5 +76,9 @@
       topicUid: Guides.Emoji.EmojiList
 - name: 语音推流
   topicUid: Guides.Voice.SendingVoice
-- name: 文档 MCP 服务
-  topicUid: Guides.Mcp.Intro
+- name: AI 辅助开发
+  items:
+    - name: Bot 开发 Skill
+      topicUid: Guides.Skill.Intro
+    - name: 文档 MCP 服务
+      topicUid: Guides.Mcp.Intro

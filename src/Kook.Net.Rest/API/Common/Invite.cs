@@ -9,6 +9,7 @@ internal class Invite
     public uint Id { get; set; }
 
     [JsonPropertyName("channel_id")]
+    [JsonConverter(typeof(SafeUInt64Converter))]
     public ulong ChannelId { get; set; }
 
     [JsonPropertyName("guild_id")]

@@ -279,7 +279,7 @@ internal static class GuildHelper
             Name = name,
             CategoryId = props.CategoryId,
             GuildId = guild.Id,
-            Type = ChannelType.Text
+            Type = ChannelType.Thread
         };
         Channel model = await client.ApiClient.CreateGuildChannelAsync(args, options).ConfigureAwait(false);
         return RestThreadChannel.Create(client, guild, model);
@@ -307,18 +307,22 @@ internal static class GuildHelper
     public static async Task<IReadOnlyCollection<RestBan>> GetBansAsync(IGuild guild, BaseKookClient client,
         RequestOptions? options)
     {
-        IReadOnlyCollection<Ban> models = await client.ApiClient
-            .GetGuildBansAsync(guild.Id, options).ConfigureAwait(false);
+        IEnumerable<Ban> models = await client.ApiClient
+            .GetGuildBansAsync(guild.Id, options).FlattenAsync().ConfigureAwait(false);
         return [..models.Select(x => RestBan.Create(client, x))];
     }
 
     public static async Task<RestBan?> GetBanAsync(IGuild guild, BaseKookClient client,
         ulong userId, RequestOptions? options)
     {
-        IReadOnlyCollection<Ban> models = await client.ApiClient
-            .GetGuildBansAsync(guild.Id, options).ConfigureAwait(false);
-        Ban? model = models.FirstOrDefault(x => x.User.Id == userId);
-        return model is not null ? RestBan.Create(client, model) : null;
+        await foreach (IReadOnlyCollection<Ban> models in client.ApiClient
+                           .GetGuildBansAsync(guild.Id, options).ConfigureAwait(false))
+        {
+            if (models.FirstOrDefault(x => x.UserId == userId) is { } model)
+                return RestBan.Create(client, model);
+        }
+
+        return null;
     }
 
     public static async Task AddBanAsync(IGuild guild, BaseKookClient client,

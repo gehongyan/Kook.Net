@@ -7,6 +7,16 @@ namespace Kook;
 public class SearchGuildMemberProperties
 {
     /// <summary>
+    ///     获取或设置用于筛选服务器用户的频道 ID。
+    /// </summary>
+    public ulong? ChannelId { get; set; }
+
+    /// <summary>
+    ///     获取或设置要查找的用户 ID。
+    /// </summary>
+    public ulong? UserId { get; set; }
+
+    /// <summary>
     ///     获取或设置要用于搜索用户的用户名关键字。
     /// </summary>
     /// <remarks>

@@ -7,12 +7,12 @@ internal class SelfUser : User
     [JsonPropertyName("mobile_verified")]
     public bool MobileVerified { get; set; }
 
-    [JsonPropertyName("MobilePrefix")]
+    [JsonPropertyName("mobile_prefix")]
     public string? MobilePrefix { get; set; }
 
-    [JsonPropertyName("Mobile")]
+    [JsonPropertyName("mobile")]
     public string? Mobile { get; set; }
 
-    [JsonPropertyName("InvitedCount")]
+    [JsonPropertyName("invited_count")]
     public int InvitedCount { get; set; }
 }

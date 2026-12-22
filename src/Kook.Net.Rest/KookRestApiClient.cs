@@ -354,7 +354,8 @@ internal class KookRestApiClient : IDisposable
                     method, endpointExpr, pageMeta.PageSize, pageMeta.Page,
                     ids, clientBucket, false, options)
                 .ConfigureAwait(false);
-            if (pagedResp is null)
+            // Stop if the server repeats a previous page instead of advancing.
+            if (pagedResp is null || pagedResp.Meta.Page < pageMeta.Page)
                 yield break;
             pageMeta = pagedResp.Meta;
             pageMeta.Page++;
@@ -423,6 +424,10 @@ internal class KookRestApiClient : IDisposable
         {
             SearchGuildMemberProperties properties = new();
             func(properties);
+            if (properties.ChannelId.HasValue)
+                builder.Append($"&channel_id={properties.ChannelId.Value}");
+            if (properties.UserId.HasValue)
+                builder.Append($"&filter_user_id={properties.UserId.Value}");
             if (!string.IsNullOrWhiteSpace(properties.SearchName))
                 builder.Append($"&search={UrlEncode(properties.SearchName)}");
             if (properties.RoleId.HasValue)
@@ -680,7 +685,7 @@ internal class KookRestApiClient : IDisposable
         options = RequestOptions.CreateOrClone(options);
 
         BucketIds ids = new(channelId: channelId);
-        return await SendAsync<GetChannelPermissionOverwritesResponse>(HttpMethod.Post,
+        return await SendAsync<GetChannelPermissionOverwritesResponse>(HttpMethod.Get,
                 () => $"channel-role/index?channel_id={channelId}", ids, ClientBucketType.SendEdit, false, options)
             .ConfigureAwait(false);
     }
@@ -1073,7 +1078,7 @@ internal class KookRestApiClient : IDisposable
         BucketIds ids = new(channelId: channelId);
         string query = $"?channel_id={channelId}&sort={(int)sorting}&page_size={limit}";
         if (categoryId.HasValue)
-            query += $"&categoryId={categoryId.Value}";
+            query += $"&category_id={categoryId.Value}";
         if (timestampBefore.HasValue)
             query += $"&time={timestampBefore.Value.ToUnixTimeMilliseconds()}";
         return await SendAsync<QueryThreadsResponse>(HttpMethod.Get,
@@ -1109,7 +1114,8 @@ internal class KookRestApiClient : IDisposable
         options = RequestOptions.CreateOrClone(options);
 
         BucketIds ids = new(channelId: channelId);
-        string query = $"?channel_id={channelId}&thread_id={threadId}&order={(int)sorting}";
+        string order = sorting == SortMode.Ascending ? "asc" : "desc";
+        string query = $"channel_id={channelId}&thread_id={threadId}&order={order}";
         if (postId.HasValue)
             query += $"&post_id={postId.Value}";
         if (referenceTimestamp.HasValue)
@@ -1670,7 +1676,7 @@ internal class KookRestApiClient : IDisposable
 
         BucketIds ids = new();
         return await SendAsync<Intimacy>(HttpMethod.Get,
-                () => $"intimacy/index", ids, ClientBucketType.SendEdit, false, options)
+                () => $"intimacy/index?user_id={userId}", ids, ClientBucketType.SendEdit, false, options)
             .ConfigureAwait(false);
     }
 
@@ -1777,6 +1783,39 @@ internal class KookRestApiClient : IDisposable
             ids, ClientBucketType.SendEdit, new PageMeta(fromPage, limit), options);
     }
 
+    public async Task<GetInviteesResponse> GetInviteesAsync(string codeOrUrl, ulong? guildId,
+        Action<InviteeQueryProperties>? func, RequestOptions? options)
+    {
+        Preconditions.NotNullOrWhitespace(codeOrUrl, nameof(codeOrUrl));
+        Preconditions.NotEqual(guildId, 0, nameof(guildId));
+        InviteeQueryProperties properties = new();
+        func?.Invoke(properties);
+        Preconditions.GreaterThan(properties.Page, 0, nameof(properties.Page));
+        Preconditions.GreaterThan(properties.PageSize, 0, nameof(properties.PageSize));
+        if (properties.StartTime > properties.EndTime)
+            throw new ArgumentException("The start time must not be later than the end time.", nameof(properties.StartTime));
+
+        string parameter = Uri.TryCreate(codeOrUrl, UriKind.Absolute, out _) ? "invite_url" : "id";
+        string query = $"?{parameter}={UrlEncode(codeOrUrl)}&page={properties.Page}&page_size={properties.PageSize}";
+        if (guildId.HasValue)
+            query += $"&guild_id={guildId.Value}";
+        if (properties.Status is { } status)
+        {
+            Preconditions.IsDefined(status, nameof(properties.Status));
+            query += $"&status={(int)status}";
+        }
+        if (properties.StartTime is { } start)
+            query += $"&start_time={UrlEncode(start.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))}";
+        if (properties.EndTime is { } end)
+            query += $"&end_time={UrlEncode(end.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))}";
+
+        options = RequestOptions.CreateOrClone(options);
+        BucketIds ids = new(guildId ?? 0);
+        return await SendAsync<GetInviteesResponse>(HttpMethod.Get,
+                () => $"invite/invitees{query}", ids, ClientBucketType.SendEdit, false, options)
+            .ConfigureAwait(false);
+    }
+
     public async Task<CreateGuildInviteResponse> CreateGuildInviteAsync(CreateGuildInviteParams args, RequestOptions? options = null)
     {
         Preconditions.NotNull(args, nameof(args));
@@ -1816,15 +1855,15 @@ internal class KookRestApiClient : IDisposable
 
     #region Guild Bans
 
-    public async Task<IReadOnlyCollection<Ban>>GetGuildBansAsync(ulong guildId, RequestOptions? options = null)
+    public IAsyncEnumerable<IReadOnlyCollection<Ban>> GetGuildBansAsync(ulong guildId, RequestOptions? options = null)
     {
         Preconditions.NotEqual(guildId, 0, nameof(guildId));
         options = RequestOptions.CreateOrClone(options);
 
         BucketIds ids = new(guildId);
-        return await SendAsync<IReadOnlyCollection<Ban>>(HttpMethod.Get,
-                () => $"blacklist/list?guild_id={guildId}", ids, ClientBucketType.SendEdit, false, options)
-            .ConfigureAwait(false);
+        return SendPagedAsync<Ban>(HttpMethod.Get,
+            (pageSize, page) => $"blacklist/list?guild_id={guildId}&page_size={pageSize}&page={page}",
+            ids, ClientBucketType.SendEdit, options: options);
     }
 
     public async Task CreateGuildBanAsync(CreateGuildBanParams args, RequestOptions? options = null)

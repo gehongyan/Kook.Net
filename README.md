@@ -26,8 +26,17 @@ Source code is available on [GitHub](https://github.com/gehongyan/Kook.Net),
 
 Documents are available on [kooknet.dev](https://kooknet.dev). (Simplified Chinese available only)
 
-To use Kook.Net in AI tools via the MCP (Model Context Protocol), see the
-[docs MCP server](https://kooknet.dev/guides/mcp/intro.html).
+For AI-assisted bot development, we recommend installing the
+[`kook-net-bot` skill](https://github.com/gehongyan/Kook.Net/tree/master/skills/kook-net-bot)
+with [GitHub CLI](https://cli.github.com/manual/gh_skill_install) from your bot's repository.
+
+```shell
+gh skill install gehongyan/Kook.Net kook-net-bot@master
+```
+
+See the [bot development skill guide](https://kooknet.dev/guides/skill/intro.html) for other installation methods.
+For API and source lookups, connect the [documentation MCP server](https://kooknet.dev/guides/mcp/intro.html).
+Both guides are in Simplified Chinese.
 
 You can also review and ask [DeepWiki](https://deepwiki.com/gehongyan/Kook.Net) for help with the source code or
 documentation.
